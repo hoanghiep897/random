@@ -11,13 +11,38 @@ header,main{max-width:1570px;margin:auto;padding:0 3.4%}header,.row{display:flex
 #go{position:absolute;bottom:30px;left:50%;translate:-50%;background:#ffda46;font-size:22px;padding:15px 32px;white-space:nowrap;box-shadow:0 5px var(--ink),inset 0 -5px #ffb52d,inset 0 4px #ffef93;border:3px solid;border-radius:18px;font-weight:900}#go:hover{background:#ffe978}#go:disabled{opacity:1}kbd{font:12px monospace;border:1px solid;border-radius:5px;padding:3px 6px;margin-left:6px}
 aside{display:flex;flex-direction:column;padding:20px;gap:16px}h2{font-size:20px;margin:0;letter-spacing:-.5px}.count{background:#ffe37c;padding:4px 10px;border:2px solid;border-radius:20px;font-weight:bold;font-size:14px}textarea{resize:none;width:100%;min-height:165px;flex:1;border:2px solid #dfdacb;background:#fffaf0;border-radius:12px;padding:12px 15px;line-height:1.55}aside button{font-size:14px;flex:1;padding:9px 4px}hr{border:0;border-top:2px dashed #e2dece;margin:3px 0}label,.small{font-size:15px;font-weight:bold}select,input[type=number]{padding:9px;border-radius:10px;border:2px solid;background:white;font-size:14px;max-width:100%}.dur{display:flex;gap:7px}.dur button[aria-pressed=true]{background:#b6ebc6}input[type=checkbox]{width:21px;height:21px;accent-color:#217558}details{font-size:14px}summary{cursor:pointer;font-weight:bold}details select{width:100%;margin-top:10px}dialog{width:min(400px,92vw);padding:24px;box-shadow:5px 5px var(--ink);border-width:3px;max-height:85dvh}dialog::backdrop{background:#15153880}#result{text-align:center}#winner{font-size:36px;overflow-wrap:anywhere;margin:20px 0}.yellow{background:#ffda46}li{padding:8px 0;overflow-wrap:anywhere}#result canvas{width:105px}body.focus aside{display:none}body.focus main{grid-template-columns:1fr}body.focus #stage{height:max(360px,calc(100dvh - 120px))}[hidden]{display:none!important}
 @media(max-width:930px){main{grid-template-columns:1fr;gap:18px}#stage{height:clamp(510px,68dvh,700px)}textarea{flex:auto;height:190px}header{height:76px}h1{font-size:26px}#logo{width:41px}nav{gap:7px}nav span,kbd{display:none}nav button{min-width:36px;padding:7px}#theme,#hide{top:10px;font-size:12px}#theme{left:10px}#hide{right:10px}#go{font-size:19px;bottom:23px}.tag{font-size:13px;padding:3px 6px}}
-#game{position:absolute;left:50%;transform:translateX(-50%);top:15px;font-weight:800;box-shadow:0 3px var(--ink);background:#fff9dc;max-width:52%}
-@media(max-width:600px){#theme{font-size:0;gap:0}#game{top:10px;font-size:13px;max-width:60%}}
+header,main{max-width:1820px}
+#game{display:none}
+#picker{min-width:0;margin:0;padding:18px 13px;background:#fffef7}
+#picker h2{margin:3px 6px 18px}
+#picker button{width:100%;justify-content:flex-start;text-align:left;gap:10px;padding:9px 10px;font-size:15px;min-height:48px;margin-bottom:12px}
+#picker button:last-child{margin-bottom:0}
+#picker span{font-size:22px;line-height:1.15}
+#picker [aria-pressed=true]{background:#ffda46;box-shadow:0 3px var(--ink),inset 0 -3px #ffb52d}
+#picker [aria-pressed=true]::after{content:'✓';margin-left:auto}
+#stage,aside{min-width:0}
+@media(min-width:1051px){
+ main,body.focus main{grid-template-columns:238px minmax(0,1fr) 300px;gap:20px}
+ body.focus main{grid-template-columns:238px minmax(0,1fr)}
+}
+@media(max-width:1250px) and (min-width:1051px){
+ header,main{padding-inline:2%}
+ main{grid-template-columns:214px minmax(0,1fr) 270px;gap:14px}
+ #picker{padding-inline:9px}#picker button{font-size:14px;gap:6px;padding-inline:8px}
+ aside{padding:14px}
+}
+@media(max-width:1050px){
+ #picker{display:none}
+ #game{display:block;position:absolute;left:12px;top:12px;background:#fff9dc;font-weight:700;max-width:calc(100% - 124px);box-shadow:0 3px var(--ink)}
+ #theme{left:auto;right:62px;top:12px;gap:0;font-size:0}
+ #hide{top:12px;right:10px}
+}
 #result{width:min(440px,95vw);padding:20px 12px}#result .row{gap:6px;justify-content:center}#result button{font-size:clamp(13px,3vw,16px);padding:11px 9px}#dropName{background:#ffe0d7;color:#932d23}
 </style>
 <header><h1><canvas id="logo" width="22" height="18"></canvas>Vịt Ơi!</h1>
 <nav><button id="historyBtn" aria-label="Lịch sử" data-icon="clock"><span>Lịch sử</span></button><button id="sound" aria-label="Âm thanh"></button><button id="full" aria-label="Toàn màn hình" data-icon="full"></button></nav></header>
 <main>
+<fieldset id="picker" class="panel" aria-labelledby="gameTitle"><h2 id="gameTitle">Trò chơi</h2></fieldset>
 <section class="panel" id="stage">
 <canvas id="pond"></canvas><div id="tags"></div>
 <select id="game" aria-label="Chọn trò chơi"></select><button id="theme"></button><button id="hide" data-icon="panel" aria-label="Ẩn hoặc hiện danh sách"></button>
@@ -191,7 +216,30 @@ const menu=$('game')
 for(let [id,g] of Object.entries(games))menu.add(new Option(g[0],id))
 menu.add(new Option('🎲 Đổi trò mỗi lượt','random'))
 menu.value=state.game==='random'?'random':mode
+const picker=$('picker')
+const gameButtons=Array.from(menu.options,option=>{
+ const button=document.createElement('button')
+ button.type='button'
+ button.value=option.value
+ const emoji=document.createElement('span')
+ const [symbol,...words]=option.text.split(' ')
+ emoji.textContent=symbol
+ emoji.setAttribute('aria-hidden','true')
+ button.append(emoji,words.join(' '))
+ button.onclick=()=>{
+  if(round)return
+  menu.value=option.value
+  menu.onchange()
+ }
+ picker.append(button)
+ return button
+})
+function markGame(){
+ for(const button of gameButtons)button.setAttribute('aria-pressed',String(button.value===menu.value))
+}
+markGame()
 menu.onchange=()=>{
+ markGame()
  state.game=menu.value
  if(games[state.game])mode=state.game
  refresh();scenery()
@@ -577,7 +625,7 @@ function start(){
  const pool=Object.keys(games).filter(k=>k!==mode)
  mode=pool[rand(pool.length)];refresh();scenery()
  }
- menu.disabled=true
+ picker.disabled=menu.disabled=true
 
  round={id:rand(names.length),start:performance.now(),duration:1000*state.duration}
 
@@ -587,7 +635,7 @@ function start(){
 let wonIndex=-1
 function finish(){
  wonIndex=round.id
- menu.disabled=false
+ picker.disabled=menu.disabled=false
  let i=round.id,name=names[i];round=null
  state.log.unshift(name);state.log=state.log.slice(0,100)
  $('winner').textContent=name
@@ -606,7 +654,7 @@ $('result').onclose=()=>{wonIndex=-1}
 $('again').onclick=()=>{$('result').close();start()}
 $('go').onclick=start
 document.addEventListener('keydown',e=>{
- if(e.code==='Space'&&!document.querySelector('dialog[open]')&&!e.target.closest('aside,nav')){
+ if(e.code==='Space'&&!document.querySelector('dialog[open]')&&!e.target.closest('aside,nav,#game')){
  e.preventDefault();if(!e.repeat)start()
  }
 })

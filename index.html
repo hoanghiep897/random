@@ -11,13 +11,15 @@ header,main{max-width:1570px;margin:auto;padding:0 3.4%}header,.row{display:flex
 #go{position:absolute;bottom:30px;left:50%;translate:-50%;background:#ffda46;font-size:22px;padding:15px 32px;white-space:nowrap;box-shadow:0 5px var(--ink),inset 0 -5px #ffb52d,inset 0 4px #ffef93;border:3px solid;border-radius:18px;font-weight:900}#go:hover{background:#ffe978}#go:disabled{opacity:1}kbd{font:12px monospace;border:1px solid;border-radius:5px;padding:3px 6px;margin-left:6px}
 aside{display:flex;flex-direction:column;padding:20px;gap:16px}h2{font-size:20px;margin:0;letter-spacing:-.5px}.count{background:#ffe37c;padding:4px 10px;border:2px solid;border-radius:20px;font-weight:bold;font-size:14px}textarea{resize:none;width:100%;min-height:165px;flex:1;border:2px solid #dfdacb;background:#fffaf0;border-radius:12px;padding:12px 15px;line-height:1.55}aside button{font-size:14px;flex:1;padding:9px 4px}hr{border:0;border-top:2px dashed #e2dece;margin:3px 0}label,.small{font-size:15px;font-weight:bold}select,input[type=number]{padding:9px;border-radius:10px;border:2px solid;background:white;font-size:14px;max-width:100%}.dur{display:flex;gap:7px}.dur button[aria-pressed=true]{background:#b6ebc6}input[type=checkbox]{width:21px;height:21px;accent-color:#217558}details{font-size:14px}summary{cursor:pointer;font-weight:bold}details select{width:100%;margin-top:10px}dialog{width:min(400px,92vw);padding:24px;box-shadow:5px 5px var(--ink);border-width:3px;max-height:85dvh}dialog::backdrop{background:#15153880}#result{text-align:center}#winner{font-size:36px;overflow-wrap:anywhere;margin:20px 0}.yellow{background:#ffda46}li{padding:8px 0;overflow-wrap:anywhere}#result canvas{width:105px}body.focus aside{display:none}body.focus main{grid-template-columns:1fr}body.focus #stage{height:max(360px,calc(100dvh - 120px))}[hidden]{display:none!important}
 @media(max-width:930px){main{grid-template-columns:1fr;gap:18px}#stage{height:clamp(510px,68dvh,700px)}textarea{flex:auto;height:190px}header{height:76px}h1{font-size:26px}#logo{width:41px}nav{gap:7px}nav span,kbd{display:none}nav button{min-width:36px;padding:7px}#theme,#hide{top:10px;font-size:12px}#theme{left:10px}#hide{right:10px}#go{font-size:19px;bottom:23px}.tag{font-size:13px;padding:3px 6px}}
+#game{position:absolute;left:50%;transform:translateX(-50%);top:15px;font-weight:800;box-shadow:0 3px var(--ink);background:#fff9dc;max-width:52%}
+@media(max-width:600px){#theme{font-size:0;gap:0}#game{top:10px;font-size:13px;max-width:60%}}
 </style>
 <header><h1><canvas id="logo" width="22" height="18"></canvas>Vịt Ơi!</h1>
 <nav><button id="historyBtn" aria-label="Lịch sử" data-icon="clock"><span>Lịch sử</span></button><button id="sound" aria-label="Âm thanh"></button><button id="full" aria-label="Toàn màn hình" data-icon="full"></button></nav></header>
 <main>
 <section class="panel" id="stage">
 <canvas id="pond"></canvas><div id="tags"></div>
-<button id="theme"></button><button id="hide" data-icon="panel" aria-label="Ẩn hoặc hiện danh sách"></button>
+<select id="game" aria-label="Chọn trò chơi"></select><button id="theme"></button><button id="hide" data-icon="panel" aria-label="Ẩn hoặc hiện danh sách"></button>
 <button id="go"></button></section>
 <aside class="panel"><div class="row"><h2>Danh sách người chơi</h2><span class="count" id="count"></span></div>
 <textarea id="names" aria-label="Mỗi dòng một tên" placeholder="Nhập mỗi tên một dòng…"></textarea>
@@ -122,6 +124,7 @@ function scenery(){
  oval(x,y,33,27,'#519e4d');oval(x,y-6,29,25,'#72b947')
  if(i%3===0){for(let a=0;a<6;a++)oval(x+5*cos(a),y-25+5*sin(a),4,4,'#fffceb');oval(x,y-25,3,3,'#ffb52a')}
  }
+ backdrop(Y,k,rnd)
  if(n)band(0,H,'#18275b66')
  bg=document.createElement('canvas');bg.width=canvas.width;bg.height=canvas.height;bg.getContext('2d').drawImage(canvas,0,0)
 }
@@ -173,6 +176,157 @@ function thief(t,reaching,holding){
  oval(x,y,8,8,'#222235',2)
  })
 }
+const games={
+ duck:['🦆 Trộm bắt vịt','Bắt vịt!','Đang đuổi bắt…'],
+ dog:['🐕 Trộm đi Exciter','Đuổi chó!','Đang rượt đuổi…'],
+ fish:['🎣 Câu cá','Thả câu!','Chờ cá cắn câu…'],
+ bunny:['🐇 Cáo săn thỏ','Săn thỏ!','Đang rình thỏ…'],
+ mouse:['🐭 Mèo bắt chuột','Bắt chuột!','Đang vồ chuột…']
+}
+let mode=games[state.game]?state.game:'dog'
+const menu=$('game')
+for(let [id,g] of Object.entries(games))menu.add(new Option(g[0],id))
+menu.add(new Option('🎲 Đổi trò mỗi lượt','random'))
+menu.value=state.game==='random'?'random':mode
+menu.onchange=()=>{
+ state.game=menu.value
+ if(games[state.game])mode=state.game
+ const picked=$('pick').value
+ refresh();$('pick').value=picked;scenery()
+}
+function backdrop(Y,k,rnd){
+ const fish=mode==='fish',dog=mode==='dog',mouse=mode==='mouse'
+ if(mode==='duck')return
+ let y=Y+25*k
+ c.fillStyle=fish?grad(y,H,'#68e1df','#2583cb'):dog?'#9694a4':mouse?'#e5b67d':'#acd85b'
+ c.fillRect(0,y,W,H)
+ if(dog){
+ for(let i=0;i<W;i+=44){c.fillStyle=i%88?'#ffebe1':'#e05445';c.fillRect(i,y,44,11)}
+ for(let i=0;i<W;i+=110)stroke(i,y+(H-y)*.45,i+56,y+(H-y)*.45,6,'#ffedb1')
+ stroke(0,H-61,W,H-61,5,'#fff8d9')
+ }else if(mouse){
+ for(let j=y;j<H;j+=52){
+ stroke(0,j,W,j,2,'#bd8759')
+ for(let x=200*rnd();x<W;x+=220)stroke(x,j,x,j+52,2,'#bd8759')
+ }
+ for(let x=22;x<W;x+=138)local(x,y+4,1,1,0,()=>{
+ path('M-15 0V-12 Q0 -42 15 -12V0Z','#4d3441',3)
+ })
+ }else if(fish){
+ for(let i=0;i<110;i++){
+ let x=rnd()*W,b=y+rnd()*(H-y)
+ stroke(x,b,x+6+rnd()*33,b,2,'#ffffff52')
+ }
+ for(let i=0;i<18;i++){
+ let x=rnd()*W,b=H-rnd()*45
+ oval(x,b,26,11,'#429568');oval(x,b-4,24,10,'#8ad264')
+ if(i%2)for(let j=-1;j<=1;j++)oval(x+j*6,b-12,5,9,'#ffc6dc',0,j*.6)
+ }
+ }else{
+ for(let i=0;i<120;i++){
+ let x=rnd()*W,b=y+rnd()*(H-y)
+ oval(x,b,9,3,'#84b94c')
+ if(i%3===0)for(let j=-1;j<2;j++)oval(x+j*4,b-4,3,4,i%2?'#fff5de':'#ff9eb9')
+ }
+ }
+}
+function animal(i,t,run,fly){
+ if(mode==='duck')return bird(i,t,run,fly)
+ let phase=t*(run?19:5)+i,w=sin(phase)
+ let color=['#e69945','#fff5dd','#c38d64','#f6c578'][i%4]
+ if(mode==='fish'){
+ color=['#ff8252','#ffcd44','#9a86ff','#ff95ae'][i%4]
+ local(0,-21,1,1,w*.12,()=>{
+ local(-14,0,.83+.23*w,1,0,()=>path('M2 0L-15 -12Q-10 0 -15 12Z',color,2))
+ path('M-9 -10Q-3 -24 8 -10Z',color,2)
+ oval(0,0,21,13,color,2.5);oval(-4,2,4,10,'#fff6d4',0,.2)
+ oval(11,-3,5,5,'white',1.5);oval(12,-3,3,3,ink)
+ oval(20,3,3,2,'#f36e57',1.4)
+ oval(-7,4,7,4,color,1.6,w*.6)
+ oval(27+sin(t)*3,-10-(t*16+i*9)%18,2,2,'#ffffffaa')
+ })
+ return
+ }
+ let rabbit=mode==='bunny',mouse=mode==='mouse'
+ if(mouse)color=['#9997af','#b48781','#ddd0cf'][i%3]
+ if(rabbit)color=['#fffcf2','#e4ba91','#e4dfed'][i%3]
+ if(mouse){
+ c.beginPath();c.moveTo(-10,-15);c.bezierCurveTo(-34,-32,-22,1,-36,-9+w*5);c.strokeStyle='#b45c65';c.lineWidth=3;c.stroke()
+ }else if(rabbit)oval(-18,-16,7,7,'white',2)
+ else local(-14,-20,1,1,.42*w,()=>path('M0 1Q-14 1 -13 -14Q-7 -6 3 -6Z',color,2))
+ for(let d of [-1,1]){
+ let X=d*(10+(run?w*6:0)),Y=-3-(run?Math.max(0,w*d)*6:0)
+ stroke(9*d,-15,X,Y,7,ink);stroke(9*d,-15,X,Y,4,color);oval(X+2,Y,5,2.7,color,1.5)
+ }
+ oval(-2,-16,18,12,color,2.3)
+ if(!mouse&&!rabbit)stroke(8,-12,5,-28,5,'#dc4241')
+ if(rabbit)for(let j of [0,9]){
+ oval(j,-37,5,14,color,2,-.32+w*.16);oval(j,-38,2,9,'#f8a1a7',0,-.32+w*.16)
+ }
+ oval(12,-24,14,13,color,2.2)
+ if(mouse){oval(2,-34,9,9,color,2);oval(2,-34,6,6,'#ffacaa')}
+ else if(!rabbit)oval(2,-27,6,11,'#844631',2,.35+w*.3)
+ oval(21,-20,8,5,'#fff5e6',1.6)
+ if(run&&!rabbit&&!mouse)oval(22,-14,3,5,'#ff7b89',1)
+ oval(27,-22,3,2.5,mouse?'#ff99a6':ink)
+ oval(16,-27,2.5,3.2,ink);oval(17,-28,1,1,'white')
+}
+function motor(t,reach){
+ for(let x of [-38,39]){
+ oval(x,-16,17,17,ink);oval(x,-16,12,12,'#737b8f')
+ for(let j=0;j<5;j++)stroke(x,-16,x+10*cos(j*1.257+t*16),-16+10*sin(j*1.257+t*16),2,'#cee5ff')
+ oval(x,-16,4,4,ink)
+ }
+ stroke(39,-16,29,-55,6,ink);stroke(-38,-16,5,-14,7,ink)
+ path('M-58 -41L-15 -34L17 -34L32 -54L51 -45L29 -33L11 -10H-12L-25 -27Z','#235adb',3)
+ path('M-40 -35L-21 -23L9 -26L-16 -28Z','#fff')
+ path('M32 -53L50 -45L38 -43Z','#fff0a0',1.5)
+ stroke(-49,-42,-4,-36,7,ink);stroke(-48,-14,-21,-12,7,'#494958')
+ local(-15,-39+sin(t*25),1,1,.25,()=>{
+ oval(-15,-14,15,18,'#c49560',2)
+ oval(2,-16,14,22,ink,2)
+ for(let j=0;j<3;j++)stroke(-8,-11-j*7,13,-11-j*7,3,'#faf3db')
+ oval(6,-45,17,16,'#f4aa7a',2)
+ path('M-13 -42Q-14 -71 10 -64Q25 -62 26 -48L-2 -47L-4 -36Z','#e84435',2)
+ stroke(4,-44,21,-44,8,ink);oval(17,-44,3,2,'white')
+ stroke(10,-22,37,-24,9,ink);stroke(36,-24,48+reach*12,-24+reach*16,7,ink)
+ })
+ stroke(-14,-40,9,-31,12,ink);stroke(9,-31,0,-15,10,ink);stroke(0,-15,11,-15,6,'white')
+}
+function predator(t,reach){
+ let fox=mode==='bunny',fur=fox?'#ee7436':'#69768e',w=sin(t*16)
+ local(0,-Math.abs(w)*6-9*reach,1,1,0,()=>{
+ local(-22,-21,1,1,w*.25,()=>{
+ if(fox){path('M0 0Q-18 18 -44 -20Q-17 -22 0 -10Z',fur,2);path('M-44 -20L-27 -19L-30 -6Z','white')}
+ else {stroke(0,0,-24,-10,8,fur);stroke(-24,-10,-28,-27,8,fur)}
+ })
+ for(let d of [-1,1])stroke(16*d,-18,18*d+w*d*11+reach*13,-4,9,fur)
+ oval(0,-22,30,16,fur,2.5)
+ path('M6 -30L4 -55L20 -45L35 -53L38 -28Z',fur,2)
+ oval(22,-33,19,15,fur,2)
+ oval(32,-29,fox?15:9,7,'#fff6e7',1.6)
+ oval(fox?45:40,-31,3,3,ink)
+ oval(28,-37,3,4,ink)
+ if(!fox)for(let j of [-1,1])stroke(28,-28,13,-28+j*4,1.5,ink)
+ })
+}
+function fishing(h,u,t){
+ let x=clamp(h.x-65*u,40*u,W-50*u),y=H*.24+18*u
+ local(x,y,u,u,0,()=>{
+ oval(0,2,55,6,'#15597566')
+ oval(0,-26,13,20,'#ec7045',2)
+ oval(2,-50,14,14,'#ffc092',2);oval(8,-51,2,3,ink)
+ oval(0,-62,14,9,'#ffc143',2);oval(0,-58,22,4,'#ffe170',2)
+ path('M-49 -18H47L32 2H-33Z','#aa623e',3)
+ stroke(-44,-14,42,-14,4,'#ffd086')
+ stroke(8,-31,55,-74,4,ink);stroke(11,-31,24,-44,7,'#ffc092')
+ })
+ let b=h.y-20*u
+ stroke(x+55*u,y-74*u,h.x,b,1.6,'#283755')
+ oval(h.x,b,16+sin(t*10)*4,5,'#ffffff62')
+ oval(h.x,b-4,6,9,'white',1.7);oval(h.x,b-9,6,5,'#ff4738')
+}
+
 let hunter
 function frame(ms){
  requestAnimationFrame(frame)
@@ -187,7 +341,7 @@ function frame(ms){
  let r=round,elapsed=r?(ms-r.start)/1000:0,left=r?r.duration/1000-elapsed:0
  if(r&&!r.entered){
  r.entered=true
- hunter={x:-40,y:H*.58,dir:1,next:0,reach:0}
+ hunter={x:mode==='fish'?W*.56:-40,y:mode==='fish'?H*.37:H*.58,dir:1,next:0,reach:0}
  }
  const h=hunter,win=r&&flock[r.id]
  const bound=(v,l,b)=>l>b?(l+b)/2:clamp(v,l,b)
@@ -203,11 +357,13 @@ function frame(ms){
  b.fear=.85+i%4*.1
  if(!b.f&&d<125*u&&t>(b.cool||0)){
  b.f=.001;b.cool=t+1.6+Math.random()
- tone(330+rand(180),.09);tone(220,.09,.09)
+ const pitch={dog:160,mouse:900,bunny:480,fish:630,duck:330}[mode]
+ tone(pitch+rand(110),.09);tone(pitch*.76,.09,.09)
  }
  }
  if(b.f){b.f+=dt*(1.12+i%3*.18);if(b.f>=1)b.f=0}
- let A=Math.atan2(Y,X)+.8*sin(i*39+t*3),speed=(b.fear?192:55)*u*(b.f?1.55:1)
+ let A=Math.atan2(Y,X)+.8*sin(i*39+t*3),speed=(b.fear?({dog:245,fish:105,duck:192,bunny:203,mouse:222})[mode]:55)*u*(b.f?1.55:1)
+ if(mode==='fish'&&b.fear&&d<95)A+=Math.PI*.8
  if(!b.fear)A=i*3.5+sin(t*2+i)
  let ax=cos(A)*speed,ay=sin(A)*speed*.81
  for(let j=0;j<N;j++)if(j!==i){
@@ -231,35 +387,43 @@ function frame(ms){
  }
  let final=left<=1.55,b=final?win:flock[h.prey??0]
  let X=b.x-h.x,Y=b.y-h.y,D=Math.hypot(X,Y)||1
+ if(mode==='fish'&&!final){X+=sin(elapsed*5)*38;Y+=cos(elapsed*3)*23;D=Math.hypot(X,Y)||1}
  h.reach=clamp(1-D/(120*u),0,1)
  if(left>.72){
- let rate=Math.min(1,dt*(final?Math.max(530*u,D/Math.max(.15,left-.48)):290*u)/D)
+ let rate=Math.min(1,dt*(final?Math.max(530*u,D/Math.max(.15,left-.48)):({dog:430,fish:185,bunny:320,mouse:360,duck:290})[mode]*u)/D)
  h.x+=X*rate;h.y+=Y*rate
  if(Math.abs(X)>10)h.dir=Math.sign(X)
+ if(mode==='dog'&&t>(h.engine||0)){tone(78+rand(30),.16);h.engine=t+.14}
  if(D<65*u&&!final){h.next=elapsed;h.reach=1}
  }else{
- if(!r.lunge){h.dir=b.x>W-74*u?1:b.x<74*u?-1:h.dir;r.lunge={x:h.x,y:h.y,X:b.x-29*u*h.dir,Y:b.y}}
+ if(!r.lunge){h.dir=b.x>W-74*u?1:b.x<74*u?-1:h.dir;r.lunge={x:h.x,y:h.y,X:mode==='fish'?b.x:b.x-(mode==='dog'?48:29)*u*h.dir,Y:b.y}}
  let a=clamp((.72-left)/.29,0,1),v=r.lunge
  h.x=v.x+(v.X-v.x)*a;h.y=v.y+(v.Y-v.y)*a;h.reach=sin(a*Math.PI)
  if(a===1){
  if(!b.caught)tone(880,.16)
- b.caught=true;b.f=0;b.x=h.x+26*u*h.dir;b.y=h.y-31*u;b.dir=h.dir
+ b.caught=true;b.f=0;if(mode==='fish'){
+ const pull=clamp(1-left/.43,0,1)
+ h.y=v.Y+(H*.24-v.Y)*pull;b.x=h.x;b.y=h.y+4*u
+ }else{b.x=h.x+(mode==='dog'?44:26)*u*h.dir;b.y=h.y-(mode==='dog'?32:22)*u};b.dir=h.dir
  }
  }
- if(left>.42&&Math.random()<dt*18)dust.push({x:h.x,y:h.y,life:1})
+ if(mode!=='fish'&&left>.42&&Math.random()<dt*18)dust.push({x:h.x,y:h.y,life:1})
  }
  dust=dust.filter(p=>(p.life-=dt*2)>0)
  for(let p of dust)oval(p.x,p.y-15*(1-p.life),13-9*p.life,9-6*p.life,'rgba(255,243,197,'+p.life*.78+')')
  const draw=[]
- if(r)draw.push({y:h.y,fn:()=>{
+ if(mode==='fish')fishing(r?h:{x:W*.56,y:H*.37+4*sin(t*3)},u,t)
+ else if(r)draw.push({y:h.y,fn:()=>{
  oval(h.x,h.y,32*u,7*u,'#27372345')
- local(h.x,h.y,u*h.dir,u,0,()=>thief(t,h.reach,win.caught))
+ local(h.x,h.y,u*h.dir,u,0,()=>mode==='dog'?motor(t,h.reach):mode==='duck'?thief(t,h.reach,win.caught):predator(t,h.reach))
  }})
  flock.forEach((b,i)=>{
- let height=b.f?sin(b.f*Math.PI)*Math.min(94*u,b.y-68*z):0
+ let height=b.f?sin(b.f*Math.PI)*Math.min(({dog:14,fish:10,mouse:8,bunny:67,duck:94})[mode]*u,b.y-68*z):0
+ if(mode==='bunny'&&b.fear&&!b.caught)height+=Math.abs(sin(t*10+i))*13
+ if(mode==='fish'&&!b.caught)height+=sin(t*3+i)*6
  let y=b.y-height
  if(!b.caught)oval(b.x,b.y+2,21*z,5*z,'#39452535')
- draw.push({y:b.caught?H+500:b.y+height,fn:()=>local(b.x,y,b.dir*z,z,0,()=>bird(i,t,b.fear||b.caught,b.f||b.caught))})
+ draw.push({y:b.caught?H+500:b.y+height,fn:()=>local(b.x,y,b.dir*z,z,0,()=>animal(i,t,b.fear||b.caught,b.f||b.caught))})
  let s=tags[i].style
  s.left=b.x+'px';s.top=y-53*z+'px';s.maxWidth=Math.min(dx*.88,2*Math.min(b.x,W-b.x)-3)+'px'
  s.display=(dy<44||dx<44||b.caught)?'none':''
@@ -290,7 +454,7 @@ function refresh(){
  })
  $('tags').replaceChildren(...tags)
  $('go').disabled=!names.length
- $('go').innerHTML=icon('play')+(names.length?'Bắt vịt! <kbd>Space</kbd>':'Chưa có tên')
+ $('go').innerHTML=icon('play')+(names.length?games[mode][1]+' <kbd>Space</kbd>':'Chưa có tên')
  save()
 }
 function replace(list){$('names').value=list.join('\n');refresh()}
@@ -299,13 +463,19 @@ function start(){
  if(round||!names.length)return
  $('stage').scrollIntoView?.({block:'nearest'})
  try{audio??=new AudioContext();audio.resume()}catch{}
+ if(menu.value==='random'){
+ const pool=Object.keys(games).filter(k=>k!==mode)
+ mode=pool[rand(pool.length)];scenery()
+ }
+ menu.disabled=true
  let id=$('pick').value
  round={id:id===''?rand(names.length):Number(id),start:performance.now(),duration:1000*state.duration}
  $('pick').value='';$('pick').parentNode.open=false
  document.querySelectorAll('aside button,aside textarea,aside input,aside select,#go,#historyBtn').forEach(b=>b.disabled=true)
- $('go').textContent='Đang đuổi bắt…';tone(470);tone(710,.18,.12)
+ $('go').textContent=games[mode][2];tone(470);tone(710,.18,.12)
 }
 function finish(){
+ menu.disabled=false
  let i=round.id,name=names[i];round=null
  state.log.unshift(name);state.log=state.log.slice(0,100)
  $('winner').textContent=name
@@ -356,7 +526,7 @@ function badgeDuck(id,i){
  const temp=document.createElement('canvas')
  temp.width=150;temp.height=124
  const old=c;c=temp.getContext('2d')
- local(68,112,2.22,2.22,0,()=>bird(i,0,false,false))
+ local(68,112,2.22,2.22,0,()=>id==='logo'?bird(i,0,false,false):animal(i,0,false,false))
  c=old;ctx.drawImage(temp,0,0)
 }
 badgeDuck('logo',0)

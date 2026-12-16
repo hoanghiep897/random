@@ -13,6 +13,7 @@ aside{display:flex;flex-direction:column;padding:20px;gap:16px}h2{font-size:20px
 @media(max-width:930px){main{grid-template-columns:1fr;gap:18px}#stage{height:clamp(510px,68dvh,700px)}textarea{flex:auto;height:190px}header{height:76px}h1{font-size:26px}#logo{width:41px}nav{gap:7px}nav span,kbd{display:none}nav button{min-width:36px;padding:7px}#theme,#hide{top:10px;font-size:12px}#theme{left:10px}#hide{right:10px}#go{font-size:19px;bottom:23px}.tag{font-size:13px;padding:3px 6px}}
 #game{position:absolute;left:50%;transform:translateX(-50%);top:15px;font-weight:800;box-shadow:0 3px var(--ink);background:#fff9dc;max-width:52%}
 @media(max-width:600px){#theme{font-size:0;gap:0}#game{top:10px;font-size:13px;max-width:60%}}
+#result{width:min(440px,95vw);padding:20px 12px}#result .row{gap:6px;justify-content:center}#result button{font-size:clamp(13px,3vw,16px);padding:11px 9px}#dropName{background:#ffe0d7;color:#932d23}
 </style>
 <header><h1><canvas id="logo" width="22" height="18"></canvas>Vịt Ơi!</h1>
 <nav><button id="historyBtn" aria-label="Lịch sử" data-icon="clock"><span>Lịch sử</span></button><button id="sound" aria-label="Âm thanh"></button><button id="full" aria-label="Toàn màn hình" data-icon="full"></button></nav></header>
@@ -26,10 +27,10 @@ aside{display:flex;flex-direction:column;padding:20px;gap:16px}h2{font-size:20px
 <div class="row"><button id="shuffle" data-icon="shuffle">Trộn</button><button id="numbers">1, 2, 3…</button><button id="clear">Xóa</button></div>
 <hr><h2>Cài đặt lượt chơi</h2>
 <div class="small">Thời gian</div><div class="dur"><button>5 giây</button><button>10 giây</button><button>15 giây</button></div>
-<label class="row">Loại người đã trúng<input id="remove" type="checkbox"></label>
-<details><summary>Chọn trước người trúng</summary><select id="pick" aria-label="Người trúng lượt tới"></select></details>
+
+
 </aside></main>
-<dialog id="result"><canvas id="prize" width="22" height="18"></canvas><h2>Đã bắt được!</h2><div id="winner"></div><div class="row"><button onclick="this.closest('dialog').close()">Đóng</button><button class="yellow" id="again">Chơi tiếp</button></div></dialog>
+<dialog id="result"><canvas id="prize" width="22" height="18"></canvas><h2>Đã bắt được!</h2><div id="winner"></div><div class="row"><button id="dropName">Xóa tên</button><button class="yellow" autofocus id="again">Chơi tiếp</button><button onclick="this.closest('dialog').close()">Đóng</button></div></dialog>
 <dialog id="historyBox"><div class="row"><h2>Lịch sử lượt chơi</h2><button onclick="this.closest('dialog').close()">Đóng</button></div><ol id="log"></ol><button id="erase">Xóa lịch sử</button></dialog>
 <dialog id="rangeBox"><form id="range"><h2>Tạo danh sách số</h2><p><label>Từ 1 đến <input type="number" min="1" max="100" value="12" id="limit" required></label></p><div class="row"><button type="button" onclick="this.closest('dialog').close()">Hủy</button><button class="yellow">Thay danh sách</button></div></form></dialog>
 <script>
@@ -124,7 +125,7 @@ function scenery(){
  oval(x,y,33,27,'#519e4d');oval(x,y-6,29,25,'#72b947')
  if(i%3===0){for(let a=0;a<6;a++)oval(x+5*cos(a),y-25+5*sin(a),4,4,'#fffceb');oval(x,y-25,3,3,'#ffb52a')}
  }
- backdrop(Y,k,rnd)
+ if(mode==='door'||mode==='ufo')city();else backdrop(Y,k,rnd)
  if(n)band(0,H,'#18275b66')
  bg=document.createElement('canvas');bg.width=canvas.width;bg.height=canvas.height;bg.getContext('2d').drawImage(canvas,0,0)
 }
@@ -177,13 +178,15 @@ function thief(t,reaching,holding){
  })
 }
 const games={
+ ufo:['🛸 Đĩa bay bắt người','Gọi đĩa bay!','Đang tìm người…'],
+ door:['🌙 Sát nhân gõ cửa','Gõ cửa!','Cốc, cốc…'],
  duck:['🦆 Trộm bắt vịt','Bắt vịt!','Đang đuổi bắt…'],
  dog:['🐕 Trộm đi Exciter','Đuổi chó!','Đang rượt đuổi…'],
  fish:['🎣 Câu cá','Thả câu!','Chờ cá cắn câu…'],
  bunny:['🐇 Cáo săn thỏ','Săn thỏ!','Đang rình thỏ…'],
  mouse:['🐭 Mèo bắt chuột','Bắt chuột!','Đang vồ chuột…']
 }
-let mode=games[state.game]?state.game:'dog'
+let mode=games[state.game]?state.game:'ufo'
 const menu=$('game')
 for(let [id,g] of Object.entries(games))menu.add(new Option(g[0],id))
 menu.add(new Option('🎲 Đổi trò mỗi lượt','random'))
@@ -191,8 +194,9 @@ menu.value=state.game==='random'?'random':mode
 menu.onchange=()=>{
  state.game=menu.value
  if(games[state.game])mode=state.game
- const picked=$('pick').value
- refresh();$('pick').value=picked;scenery()
+ refresh();scenery()
+
+
 }
 function backdrop(Y,k,rnd){
  const fish=mode==='fish',dog=mode==='dog',mouse=mode==='mouse'
@@ -327,6 +331,111 @@ function fishing(h,u,t){
  oval(h.x,b-4,6,9,'white',1.7);oval(h.x,b-9,6,5,'#ff4738')
 }
 
+function city(){
+ const night=state.night,base=H*.245
+ c.fillStyle=grad(0,base,night?'#101434':'#6156bc',night?'#583d81':'#ffac89');c.fillRect(0,0,W,H)
+ for(let i=0;i<100;i++)oval(i*113%W,i*47%base,1,1,'#fffce3')
+ oval(W*.77,base*.49,27,27,'#fff1ad')
+ for(let x=0;x<W;x+=37){
+ let y=base*(.47+.4*Math.abs(sin(x*5)))
+ c.fillStyle='#282947';c.fillRect(x,y,36,base-y+2)
+ for(let j=y+6;j<base;j+=12)for(let k=5;k<34;k+=11){
+ c.fillStyle=sin(x+j+k)>0?'#ffce75':'#585b90';c.fillRect(x+k,j,5,7)
+ }
+ }
+ c.fillStyle=grad(base,H,night?'#36375c':'#595d92',night?'#171932':'#2e3358');c.fillRect(0,base,W,H)
+ for(let i=0;i<90;i++)oval(i*73%W,base+i*89%(H-base),10,2,'#16183032')
+}
+function person(i,t,panic){
+ let a=sin(t*(panic?19:4)+i)*(panic?1:.26)
+ for(let d of [-1,1]){
+ stroke(d*4,-16,d*5+9*d*a,-3-Math.max(0,d*a)*5,6,ink)
+ stroke(d*6,-26,d*15,panic?-36+d*6*a:-15,6,'#ffca96')
+ }
+ oval(0,-21,10,13,['#ff6862','#67f8df','#ffa833','#c590ff'][i%4],2)
+ oval(0,-40,14,14,'#ffcf99',2)
+ path('M-14 -39Q-18 -56 0 -56Q16 -55 14 -42L4 -48L-5 -44L-4 -48Z',ink)
+ for(let d of [-1,1])oval(d*5,-40,1.8,2.6,ink)
+ oval(0,-34,2,panic?3:1,ink)
+}
+function cottage(i,lit){
+ const light=lit?'#fff7a4':'#53618c'
+ if(lit)oval(0,-20,51,43,'#ffc94e44')
+ path('M-32 0V-35L0 -53L32 -35V0Z',['#ef9771','#83d4d8','#e2acd9','#b4bcea'][i%4],2.5)
+ path('M-40 -34L0 -60L40 -34L36 -28L0 -49L-36 -28Z','#613553',2)
+ for(let x of [-21,21]){
+ c.fillStyle=light;c.fillRect(x-6,-27,12,14);stroke(x,-27,x,-13,1.5,ink)
+ }
+ c.fillStyle=lit?'#ffec86':ink;c.fillRect(-9,-25,18,25);oval(5,-11,1.8,1.8,'#fff')
+}
+function visitor(t,knock){
+ for(let d of [-1,1])stroke(4*d,-12,d*6+(knock?0:d*6*sin(t*15)),0,6,ink)
+ path('M-17 -6L-10 -35H10L17 -6Z','#18142c',2)
+ oval(0,-39,17,19,'#20192f',2)
+ oval(3,-38,12,14,'#fff3de')
+ for(let d of [-1,1])oval(3+d*5,-40,3,4,ink)
+ oval(4,-31,2,3,ink)
+ stroke(6,-21,16,-14,7,ink);stroke(16,-14,knock?24+5*sin(t*33):19,knock?-31:-9,7,ink)
+}
+function saucer(t){
+ oval(0,-11,23,22,'#84f5ff',3)
+ oval(0,-11,11,14,'#93ec75',2)
+ for(let d of [-1,1])oval(5*d,-14,3,5,ink,0,d*.5)
+ oval(0,0,41,12,'#9376ef',3)
+ oval(0,-4,39,7,'#cebcff',1.7)
+ for(let i=-2;i<=2;i++)oval(i*13,0,4,3,sin(t*12+i)>0?'#fffca9':'#ff74cc')
+}
+function special(t,r,elapsed,left){
+ const n=names.length,door=mode==='door'
+ const cols=Math.max(1,Math.ceil(Math.sqrt(n*W/H))),rows=Math.max(1,Math.ceil(n/cols))
+ const top=H*.26,dx=W/cols,dy=(H-top-87)/rows,z=clamp(Math.min(dx/103,dy/105),.18,1.28)
+ const points=names.map((_,i)=>{
+ let row=Math.floor(i/cols),len=Math.min(cols,n-row*cols)
+ let a=t*(r?3:.9)+i*3.4
+ return {x:W/2+(i%cols-(len-1)/2)*dx+(door?0:dx*.23*sin(a)),y:top+(row+.82)*dy+(door?0:.12*dy*cos(a*1.3))}
+ })
+ let x=W*.5,y=top,knock=false,lit=-1,lift=0,scale=Math.min(1.3,z*1.25)
+ if(r){
+ if(!r.route){
+ const ids=points.map((_,i)=>i)
+ for(let j=n-1;j>0;j--){let k=rand(j+1);[ids[j],ids[k]]=[ids[k],ids[j]]}
+ const count=Math.max(2,Math.floor(r.duration/1100))
+ r.route=Array.from({length:count-1},(_,i)=>ids[i%n])
+ if(n>1&&r.route.at(-1)===r.id)r.route[r.route.length-1]=(r.id+1)%n
+ r.route.push(r.id)
+ }
+ let v=clamp(elapsed*1000/r.duration,0,.99999)*r.route.length,j=Math.floor(v),f=v-j
+ let a=points[r.route[j-1]]||{x:-50,y:H*.5},b=points[r.route[j]]
+ let p=Math.min(1,f/.57);p=p*p*(3-2*p)
+ x=a.x+(b.x-a.x)*p;y=a.y+(b.y-a.y)*p
+ knock=p===1
+ if(knock){
+ lit=r.route[j]
+ if(r.note!==j){r.note=j;tone(door?112:570,.13);tone(door?120:840,.13,.17)}
+ if(!door&&j===r.route.length-1)lift=(f-.57)/.43
+ }
+ }
+ const altitude=Math.max(25,Math.min(115*scale,y-82))
+ if(!door&&r){
+ const beam=knock?70:34
+ c.beginPath();c.moveTo(x-13*scale,y-altitude);c.lineTo(x-beam*z,y);c.lineTo(x+beam*z,y);c.lineTo(x+13*scale,y-altitude);c.closePath()
+ fill(knock?'#79ffdd99':'#8efbff40')
+ oval(x,y,beam*z,9*z,'#7affec7a')
+ }
+ points.forEach((b,i)=>{
+ let Y=b.y-(lit===i?lift*altitude:0)
+ oval(b.x,b.y,30*z,6*z,'#15132966')
+ local(b.x,Y,z,z,0,()=>door?cottage(i,lit===i):person(i,t,!!r))
+ const s=tags[i].style
+ s.left=b.x+'px';s.top=(Y-62*z)+'px';s.maxWidth=dx*.84+'px'
+ s.display=dy<44||dx<44||lit===i&&lift>.15?'none':''
+ s.opacity='1';s.background=lit===i?'#ffe669':''
+ })
+ if(door&&r)local(x-25*z,y+12*z,z,z,0,()=>visitor(t,knock))
+ if(!door)local(x,r?y-altitude:top*.76+sin(t*2)*4,scale,scale,0,()=>saucer(t))
+ if(r&&left<=0)finish()
+}
+
 let hunter
 function frame(ms){
  requestAnimationFrame(frame)
@@ -339,6 +448,7 @@ function frame(ms){
  const z=clamp(Math.min(dx/81,dy/89),.36,1.32),u=clamp(Math.min(W/650,H/650),.64,1.15)
  if(flock.length!==N)flock=Array.from({length:N},()=>({vx:0,vy:0,f:0,dir:1,fear:0}))
  let r=round,elapsed=r?(ms-r.start)/1000:0,left=r?r.duration/1000-elapsed:0
+ if(mode==='door'||mode==='ufo')return special(t,r,elapsed,left)
  if(r&&!r.entered){
  r.entered=true
  hunter={x:mode==='fish'?W*.56:-40,y:mode==='fish'?H*.37:H*.58,dir:1,next:0,reach:0}
@@ -447,9 +557,9 @@ function refresh(){
  flock=[]
  state.names=$('names').value;names=state.names.split(/\n/).map(s=>s.trim()).filter(Boolean)
  $('count').textContent=names.length
- $('pick').replaceChildren(new Option('Ngẫu nhiên',''))
+
  tags=names.map((name,i)=>{
- $('pick').add(new Option(name,i))
+
  let el=document.createElement('span');el.className='tag';el.textContent=name;return el
  })
  $('tags').replaceChildren(...tags)
@@ -465,27 +575,34 @@ function start(){
  try{audio??=new AudioContext();audio.resume()}catch{}
  if(menu.value==='random'){
  const pool=Object.keys(games).filter(k=>k!==mode)
- mode=pool[rand(pool.length)];scenery()
+ mode=pool[rand(pool.length)];refresh();scenery()
  }
  menu.disabled=true
- let id=$('pick').value
- round={id:id===''?rand(names.length):Number(id),start:performance.now(),duration:1000*state.duration}
- $('pick').value='';$('pick').parentNode.open=false
+
+ round={id:rand(names.length),start:performance.now(),duration:1000*state.duration}
+
  document.querySelectorAll('aside button,aside textarea,aside input,aside select,#go,#historyBtn').forEach(b=>b.disabled=true)
  $('go').textContent=games[mode][2];tone(470);tone(710,.18,.12)
 }
+let wonIndex=-1
 function finish(){
+ wonIndex=round.id
  menu.disabled=false
  let i=round.id,name=names[i];round=null
  state.log.unshift(name);state.log=state.log.slice(0,100)
  $('winner').textContent=name
  badgeDuck('prize',i)
- if(state.remove)names.splice(i,1)
+
  document.querySelectorAll('aside button,aside textarea,aside input,aside select,#historyBtn').forEach(b=>b.disabled=false)
- if(state.remove)replace(names);else refresh()
+ refresh()
  $('again').hidden=!names.length
  $('result').showModal();[523,659,784,1046].forEach((f,i)=>tone(f,.32,i*.1))
 }
+$('dropName').onclick=()=>{
+ if(wonIndex<0)return
+ names.splice(wonIndex,1);replace(names);$('result').close()
+}
+$('result').onclose=()=>{wonIndex=-1}
 $('again').onclick=()=>{$('result').close();start()}
 $('go').onclick=start
 document.addEventListener('keydown',e=>{
@@ -498,7 +615,7 @@ $('clear').onclick=()=>{if(!names.length||confirm('Xóa toàn bộ tên trong da
 $('shuffle').onclick=()=>{for(let i=names.length-1;i>0;i--){let j=rand(i+1);[names[i],names[j]]=[names[j],names[i]]}replace(names)}
 $('numbers').onclick=()=>$('rangeBox').showModal()
 $('range').onsubmit=e=>{e.preventDefault();replace(Array.from({length:+$('limit').value},(_,i)=>i+1));$('rangeBox').close()}
-$('remove').checked=!!state.remove;$('remove').onchange=e=>{state.remove=e.target.checked;save()}
+
 function duration(n){
  state.duration=n;document.querySelectorAll('.dur button').forEach((b,i)=>{b.setAttribute('aria-pressed',n===5*(i+1));b.onclick=()=>duration(5*(i+1))});save()
 }
@@ -526,7 +643,7 @@ function badgeDuck(id,i){
  const temp=document.createElement('canvas')
  temp.width=150;temp.height=124
  const old=c;c=temp.getContext('2d')
- local(68,112,2.22,2.22,0,()=>id==='logo'?bird(i,0,false,false):animal(i,0,false,false))
+ local(68,112,2.22,2.22,0,()=>id==='logo'?bird(i,0,false,false):mode==='door'?local(0,0,.8,.8,0,()=>cottage(i,true)):mode==='ufo'?person(i,0,false):animal(i,0,false,false))
  c=old;ctx.drawImage(temp,0,0)
 }
 badgeDuck('logo',0)
